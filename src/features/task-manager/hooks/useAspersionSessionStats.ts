@@ -4,7 +4,7 @@
  *
  * GET /api/v1/monitoring/aspersion/headers/<id>/stats/
  */
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { tokens } from '@/lib/auth/tokens'
 
 export interface AspersionSessionStats {
@@ -18,8 +18,8 @@ export interface AspersionSessionStats {
   pct_above: string | null
 }
 
-export function useAspersionSessionStats(headerId: string | null, enabled = true) {
-  return useQuery({
+export function aspersionSessionStatsQueryOptions(headerId: string | null, enabled = true) {
+  return queryOptions({
     queryKey: ['aspersion-session-stats', headerId] as const,
     enabled: !!headerId && enabled,
     queryFn: async (): Promise<AspersionSessionStats> => {
@@ -33,4 +33,8 @@ export function useAspersionSessionStats(headerId: string | null, enabled = true
     },
     staleTime: 60_000,
   })
+}
+
+export function useAspersionSessionStats(headerId: string | null, enabled = true) {
+  return useQuery(aspersionSessionStatsQueryOptions(headerId, enabled))
 }

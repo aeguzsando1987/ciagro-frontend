@@ -10,7 +10,7 @@
  * tal como los entrega AspersionSessionPointsSerializer (GeoModelSerializer legacy).
  * La conversión a FeatureCollection de rectángulos se hace en plotRectangles.ts.
  */
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { tokens } from '@/lib/auth/tokens'
 import type { components } from '@/types/api'
 
@@ -49,11 +49,15 @@ async function fetchAllPoints(sessionId: string): Promise<AspersionPoint[]> {
 }
 
 /** Carga todos los puntos de una sesión, iterando páginas. Usar solo cuando la sesión tiene puntos. */
-export function useAspersionPoints(sessionId: string | null, enabled = true) {
-  return useQuery({
+export function aspersionPointsQueryOptions(sessionId: string | null, enabled = true) {
+  return queryOptions({
     queryKey: ['aspersion-points', sessionId] as const,
     enabled: !!sessionId && enabled,
     queryFn: () => fetchAllPoints(sessionId!),
     staleTime: 5 * 60_000, // 5 minutos: los puntos no cambian salvo reimportación
   })
+}
+
+export function useAspersionPoints(sessionId: string | null, enabled = true) {
+  return useQuery(aspersionPointsQueryOptions(sessionId, enabled))
 }

@@ -7,7 +7,7 @@
  * tal como los entrega NdviSessionPointsSerializer. La clasificación por clases (cuartiles)
  * y el color se calculan en el cliente (NdviMap).
  */
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { tokens } from '@/lib/auth/tokens'
 
 export interface NdviPoint {
@@ -58,11 +58,15 @@ async function fetchAllNdviPoints(sessionId: string): Promise<NdviPoint[]> {
   return all
 }
 
-export function useNdviPoints(sessionId: string | null) {
-  return useQuery({
+export function ndviPointsQueryOptions(sessionId: string | null) {
+  return queryOptions({
     queryKey: ['ndvi-points', sessionId] as const,
     enabled: !!sessionId,
     queryFn: () => fetchAllNdviPoints(sessionId as string),
     staleTime: 60_000,
   })
+}
+
+export function useNdviPoints(sessionId: string | null) {
+  return useQuery(ndviPointsQueryOptions(sessionId))
 }

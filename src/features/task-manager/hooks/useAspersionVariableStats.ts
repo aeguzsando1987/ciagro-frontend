@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { tokens } from '@/lib/auth/tokens'
 
 export interface VariableStat {
@@ -17,8 +17,8 @@ export interface VariableStatsResponse {
 }
 
 // Endpoint nuevo (no en api.d.ts aún) → fetch directo con el token, como useCurrentUser.
-export function useAspersionVariableStats(headerId: string | null, enabled = true) {
-  return useQuery({
+export function aspersionVariableStatsQueryOptions(headerId: string | null, enabled = true) {
+  return queryOptions({
     queryKey: ['aspersion-variable-stats', headerId] as const,
     enabled: !!headerId && enabled,
     queryFn: async (): Promise<VariableStatsResponse> => {
@@ -32,4 +32,8 @@ export function useAspersionVariableStats(headerId: string | null, enabled = tru
     },
     staleTime: 60_000,
   })
+}
+
+export function useAspersionVariableStats(headerId: string | null, enabled = true) {
+  return useQuery(aspersionVariableStatsQueryOptions(headerId, enabled))
 }

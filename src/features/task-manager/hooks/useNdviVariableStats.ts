@@ -7,7 +7,7 @@
  * puntos importados (sin vista materializada), asi que refleja el estado actual: tras
  * reimportar o vaciar la sesion basta invalidar la query.
  */
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { tokens } from '@/lib/auth/tokens'
 
 export interface NdviVariableStat {
@@ -29,8 +29,8 @@ export interface NdviVariableStatsResponse {
 export const NDVI_VARIABLE_STATS_KEY = 'ndvi-variable-stats'
 
 // Endpoint nuevo (aun no en api.d.ts) -> fetch directo con el token, como el de aspersion.
-export function useNdviVariableStats(headerId: string | null | undefined, enabled = true) {
-  return useQuery({
+export function ndviVariableStatsQueryOptions(headerId: string | null | undefined, enabled = true) {
+  return queryOptions({
     queryKey: [NDVI_VARIABLE_STATS_KEY, headerId] as const,
     enabled: !!headerId && enabled,
     queryFn: async (): Promise<NdviVariableStatsResponse> => {
@@ -44,4 +44,8 @@ export function useNdviVariableStats(headerId: string | null | undefined, enable
     },
     staleTime: 60_000,
   })
+}
+
+export function useNdviVariableStats(headerId: string | null | undefined, enabled = true) {
+  return useQuery(ndviVariableStatsQueryOptions(headerId, enabled))
 }

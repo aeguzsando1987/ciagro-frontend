@@ -56,7 +56,7 @@ export async function fetchSoilMapLayerValues(headerId: string, field: string) {
   return (await fetchSoilMapLayerData(headerId, field)).values
 }
 
-function layerDataOptions(headerId: string | null, field: string | null, enabled: boolean) {
+export function soilMapLayerDataQueryOptions(headerId: string | null, field: string | null, enabled = true) {
   return queryOptions({
     queryKey: [SOIL_MAP_LAYER_VALUES_KEY, headerId, field] as const,
     enabled: !!headerId && !!field && enabled,
@@ -75,7 +75,7 @@ export function useSoilMapLayerValues(
   enabled = true
 ) {
   return useQuery({
-    ...layerDataOptions(headerId, field, enabled),
+    ...soilMapLayerDataQueryOptions(headerId, field, enabled),
     select: (data) => data.values,
   })
 }
@@ -83,7 +83,7 @@ export function useSoilMapLayerValues(
 /** Comparte petición y caché con Elevation: no descarga otra copia de los puntos. */
 export function useSoilMapRelativeElevations(headerId: string | null, enabled: boolean) {
   return useQuery({
-    ...layerDataOptions(headerId, 'Elevation', enabled),
+    ...soilMapLayerDataQueryOptions(headerId, 'Elevation', enabled),
     select: (data) => data.relativeElevations,
   })
 }

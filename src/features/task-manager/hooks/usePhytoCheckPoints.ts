@@ -4,7 +4,7 @@
  *
  * GET /api/v1/monitoring/phyto/headers/<id>/checkpoints-geojson/
  */
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { tokens } from '@/lib/auth/tokens'
 
 export type PhytoPresence = 'low' | 'warning' | 'critical'
@@ -36,8 +36,8 @@ export interface PhytoCheckpointCollection {
   features: PhytoCheckpointFeature[]
 }
 
-export function usePhytoCheckPoints(headerId: string | null, enabled = true) {
-  return useQuery({
+export function phytoCheckPointsQueryOptions(headerId: string | null, enabled = true) {
+  return queryOptions({
     queryKey: ['phyto-checkpoints-geojson', headerId] as const,
     enabled: !!headerId && enabled,
     queryFn: async (): Promise<PhytoCheckpointCollection> => {
@@ -51,4 +51,8 @@ export function usePhytoCheckPoints(headerId: string | null, enabled = true) {
     },
     staleTime: 60_000,
   })
+}
+
+export function usePhytoCheckPoints(headerId: string | null, enabled = true) {
+  return useQuery(phytoCheckPointsQueryOptions(headerId, enabled))
 }

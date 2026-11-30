@@ -14,7 +14,7 @@
  * esos valores ya no estan en memoria, y sin este endpoint el combobox de
  * variables se quedaria vacio.
  */
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { tokens } from '@/lib/auth/tokens'
 
 export interface SoilMapVariableStat {
@@ -55,8 +55,8 @@ export interface SoilMapVariableStatsResponse {
 
 export const SOIL_MAP_VARIABLE_STATS_KEY = 'soil-map-variable-stats'
 
-export function useSoilMapVariableStats(headerId: string | null | undefined, enabled = true) {
-  return useQuery({
+export function soilMapVariableStatsQueryOptions(headerId: string | null | undefined, enabled = true) {
+  return queryOptions({
     queryKey: [SOIL_MAP_VARIABLE_STATS_KEY, headerId] as const,
     enabled: !!headerId && enabled,
     queryFn: async (): Promise<SoilMapVariableStatsResponse> => {
@@ -78,6 +78,10 @@ export function useSoilMapVariableStats(headerId: string | null | undefined, ena
     },
     staleTime: 60_000,
   })
+}
+
+export function useSoilMapVariableStats(headerId: string | null | undefined, enabled = true) {
+  return useQuery(soilMapVariableStatsQueryOptions(headerId, enabled))
 }
 
 /**

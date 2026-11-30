@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useIsFetching } from '@tanstack/react-query'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import {
   Bug,
   ChevronDown,
@@ -24,6 +24,7 @@ import {
   type NdviPerformance,
 } from '../lib/ndviExpected'
 import { incompleteSessionsNotice, type TreeSession } from '../lib/plotSessionTree'
+import { prefetchTimelineSession } from '../lib/prefetchTimelineSession'
 import type { SessionKind, VisorSession } from '../types'
 
 interface PlotUnifiedTimelineProps {
@@ -32,6 +33,8 @@ interface PlotUnifiedTimelineProps {
   onSelectSession: (session: VisorSession) => void
   defaultCollapsed?: boolean
   mode?: 'parcel' | 'cycle'
+  tenantId?: string
+  dcId?: string
 }
 
 type TimelineKind = SessionKind
@@ -350,7 +353,10 @@ export function PlotUnifiedTimeline({
   selectedSession = null,
   onSelectSession,
   mode = 'parcel',
+  tenantId,
+  dcId,
 }: PlotUnifiedTimelineProps) {
+  const queryClient = useQueryClient()
   const plotTree = usePlotSessionTree(plotId)
   const ndviQuery = useNdviTimeline(plotId)
   const [activeKinds, setActiveKinds] = useState<Set<TimelineKind>>(() => new Set(KIND_ORDER))
@@ -358,8 +364,12 @@ export function PlotUnifiedTimeline({
   const [cyclePickedByUser, setCyclePickedByUser] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [playCursor, setPlayCursor] = useState<number | null>(null)
+  const [isPreparingNext, setIsPreparingNext] = useState(false)
+  const [playbackError, setPlaybackError] = useState<string | null>(null)
   const [detailRequested, setDetailRequested] = useState(false)
   const [scrubPercent, setScrubPercent] = useState<number | null>(null)
+  const onSelectSessionRef = useRef(onSelectSession)
+  useEffect(() => { onSelectSessionRef.current = onSelectSession }, [onSelectSession])
 
   // CIAGRO_TIMELINE_COMPACT_LIVE_V1
   const liveSeekRef = useRef({ key: '', time: 0 })
@@ -692,32 +702,56 @@ export function PlotUnifiedTimeline({
     // No avanzamos mientras cualquier query de la sesión seleccionada siga cargando.
     if (selectedSessionFetches > 0) return
 
-    // Una vez lista, la dejamos visible al menos medio segundo antes de avanzar.
+    let cancelled = false
     const timer = window.setTimeout(() => {
       const nextIndex = playCursor + 1 >= playable.length ? 0 : playCursor + 1
 
       const next = playable[nextIndex]
       if (!next) return
 
-      setPlayCursor(nextIndex)
-      onSelectSession({ id: next.id, date: next.date, kind: next.kind })
+      setIsPreparingNext(true)
+      setPlaybackError(null)
+      void prefetchTimelineSession(
+        queryClient,
+        { id: next.id, date: next.date, kind: next.kind },
+        plotId,
+        { tenantId, dcId },
+      ).then(() => {
+        if (cancelled) return
+        setPlayCursor(nextIndex)
+        onSelectSessionRef.current({ id: next.id, date: next.date, kind: next.kind })
+      }).catch(() => {
+        if (cancelled) return
+        setPlaybackError('No se pudo cargar la siguiente sesión. El recorrido se pausó.')
+        setIsPlaying(false)
+      }).finally(() => {
+        setIsPreparingNext(false)
+      })
     }, 1000)
 
-    return () => window.clearTimeout(timer)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
   }, [
+    dcId,
     isPlaying,
-    onSelectSession,
     playCursor,
     playable,
+    plotId,
+    queryClient,
     selectedSession?.id,
     selectedSession?.kind,
     selectedSessionFetches,
+    tenantId,
   ])
 
   const stopPlay = () => {
     // Solo pausa. NO borramos playCursor para poder continuar
     // exactamente desde la sesión donde se detuvo.
     setIsPlaying(false)
+    setIsPreparingNext(false)
+    setPlaybackError(null)
   }
 
   const startPlay = () => {
@@ -727,6 +761,7 @@ export function PlotUnifiedTimeline({
     }
 
     if (playable.length === 0) return
+    setPlaybackError(null)
 
     // Si el usuario seleccionó manualmente una sesión,
     // Play debe continuar desde esa sesión.
@@ -1095,6 +1130,16 @@ export function PlotUnifiedTimeline({
             {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {isPlaying ? 'Pausa' : 'Play'}
           </button>
+          {isPreparingNext && (
+            <span role="status" className="text-[10px] font-medium text-muted-foreground">
+              Preparando la siguiente sesión…
+            </span>
+          )}
+          {playbackError && (
+            <span role="alert" className="text-[10px] font-medium text-destructive">
+              {playbackError}
+            </span>
+          )}
           <button
             type="button"
             onClick={toggleCollapsed}

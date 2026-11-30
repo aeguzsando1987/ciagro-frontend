@@ -4,7 +4,7 @@
  *
  * GET /api/v1/monitoring/phyto/headers/<id>/stats/
  */
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { tokens } from '@/lib/auth/tokens'
 
 export interface PhytoIssueStat {
@@ -26,8 +26,8 @@ export interface PhytoSessionStats {
   by_issue: PhytoIssueStat[]
 }
 
-export function usePhytoSessionStats(headerId: string | null, enabled = true) {
-  return useQuery({
+export function phytoSessionStatsQueryOptions(headerId: string | null, enabled = true) {
+  return queryOptions({
     queryKey: ['phyto-session-stats', headerId] as const,
     enabled: !!headerId && enabled,
     queryFn: async (): Promise<PhytoSessionStats> => {
@@ -41,4 +41,8 @@ export function usePhytoSessionStats(headerId: string | null, enabled = true) {
     },
     staleTime: 60_000,
   })
+}
+
+export function usePhytoSessionStats(headerId: string | null, enabled = true) {
+  return useQuery(phytoSessionStatsQueryOptions(headerId, enabled))
 }

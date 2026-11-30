@@ -7,7 +7,7 @@
  * Solo un Gerente dueño de la organización (o SuperAdmin) puede leer/escribir su config; para
  * otros usuarios la lectura devuelve 403 y el visor cae al gradiente por cuartiles.
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api/client'
 
 /** Una banda del modo manual: intervalo [min,max) con etiqueta y color. min/max null = ±∞. */
@@ -112,7 +112,7 @@ export interface NdviConfigScope {
  * Usar esta en el visor; `useNdviVariableConfig` (owner-only) es para el panel de
  * administración donde el gerente edita SU config.
  */
-export function useNdviSessionVariableConfig(
+export function ndviSessionVariableConfigQueryOptions(
   sessionId: string | undefined,
   scope: NdviConfigScope = {},
 ) {
@@ -120,7 +120,7 @@ export function useNdviSessionVariableConfig(
   // `tenant` gana si vienen ambos, igual que en el backend.
   const query = tenantId ? { tenant: tenantId } : dcId ? { dc: dcId } : null
 
-  return useQuery({
+  return queryOptions({
     // El ámbito entra en la key: al cambiar de organización no debe reutilizarse la
     // config cacheada de la anterior sobre la misma sesión.
     queryKey: ['ndvi-session-variable-config', sessionId, query] as const,
@@ -142,6 +142,13 @@ export function useNdviSessionVariableConfig(
     retry: false,
     staleTime: 60_000,
   })
+}
+
+export function useNdviSessionVariableConfig(
+  sessionId: string | undefined,
+  scope: NdviConfigScope = {},
+) {
+  return useQuery(ndviSessionVariableConfigQueryOptions(sessionId, scope))
 }
 
 export function useNdviVariables() {

@@ -468,6 +468,8 @@ function RanchView({
         <PlotUnifiedTimeline
           mode={selection.level === 'plot' ? 'parcel' : 'cycle'}
           plotId={selection.plot!.id}
+          tenantId={selection.org.id}
+          dcId={selection.datacentral?.id}
           selectedSession={selection.session ?? null}
           onSelectSession={(session) => onSelect(selectSession(selection, session))}
           defaultCollapsed={isSessionLevel}
