@@ -9,6 +9,7 @@ import { useAuthStore } from '@/features/auth/useAuthStore'
 import { useDataCentralMains } from '@/features/admin/hooks/useDataCentrals'
 import { NdviVariablesSection } from '@/features/admin/sections/NdviVariablesSection'
 import { LayerVariablesSection } from './LayerVariablesSection'
+import { AspersionVariablesSection } from './AspersionVariablesSection'
 import type { AppearanceKind } from './useLayerAppearance'
 
 type Tab = 'ndvi' | AppearanceKind
@@ -71,6 +72,7 @@ export function AnalysisVariablesPanel() {
     {!tab ? <p className="rounded-lg border p-8 text-center text-sm text-muted-foreground">Selecciona un tipo de sesión para mostrar sus capas y variables.</p>
       : !tenantId || !available.some(o=>o.id===tenantId) ? <p className="rounded-lg border p-8 text-center text-sm text-muted-foreground">Selecciona una organización para consultar sus variables.</p>
       : tab === 'ndvi' ? <NdviVariablesSection tenantId={tenantId} onTenantChange={chooseTenant} hideOrgPicker />
+      : tab === 'aspersion' ? <AspersionVariablesSection key={`aspersion:${tenantId}`} tenantId={tenantId} />
       : <LayerVariablesSection key={`${tab}:${tenantId}`} activeKind={tab} tenantId={tenantId} />}
   </div>
 }

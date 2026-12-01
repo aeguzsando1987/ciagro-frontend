@@ -1,6 +1,7 @@
 # Despliegue del frontend de CIAgro (SPA Vite + nginx).
-# El backend ya corre en el mismo servidor publicando el puerto 8500 en el host;
-# nginx proxea /api a ese backend a través de host.docker.internal.
+# El frontend se conecta a la red externa de Docker del backend y nginx proxea
+# /api directamente al contenedor web. BACKEND_DOCKER_NETWORK permite adaptar
+# el nombre de esa red cuando cambia el proyecto Compose.
 #
 # Uso en el servidor:
 #   1. Coloca un archivo .env junto a este compose si necesitas sobreescribir
@@ -22,8 +23,13 @@ services:
     ports:
       - "${FRONTEND_PORT:-80}:80"
     environment:
-      # Destino del proxy del API. En el mismo servidor, el backend publica 8500 en el host.
-      BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://host.docker.internal:8500}
-    extra_hosts:
-      # Permite que el contenedor alcance el host (Linux) para llegar al backend.
-      - "host.docker.internal:host-gateway"
+      # Destino del proxy del API sobre la red compartida de Docker.
+      BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://ciagro-web:8500}
+    networks:
+      - default
+      - backend
+
+networks:
+  backend:
+    external: true
+    name: ${BACKEND_DOCKER_NETWORK:-ciagro_default}
